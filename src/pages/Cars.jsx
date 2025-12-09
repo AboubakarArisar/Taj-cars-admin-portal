@@ -202,36 +202,74 @@ const Cars = () => {
                     <h2 className='text-2xl font-bold mb-4'>Edit Car</h2>
 
                     <div className='mb-4'>
-                      <label className='block text-sm mb-1'>Image</label>
-                      {editCarData.images?.[0] ? (
-                        <img
-                          src={editCarData.images[0]}
-                          alt='Car'
-                          className='w-full h-40 object-cover rounded-lg mb-2'
-                        />
-                      ) : (
-                        <div className='w-full h-40 bg-gray-700 rounded-lg flex items-center justify-center text-gray-400'>
-                          No Image
-                        </div>
-                      )}
+                      <label className='block text-sm mb-1'>Images</label>
+
+                      {/* Thumbnails with controls to set main or remove */}
+                      <div className='grid grid-cols-3 gap-3 mb-3'>
+                        {(editCarData.images || []).map((img, idx) => (
+                          <div key={idx} className='relative'>
+                            <img
+                              src={img}
+                              alt={`img-${idx}`}
+                              className={`w-full h-24 object-cover rounded-md border ${idx === 0 ? "ring-2 ring-green-400" : ""}`}
+                            />
+                            <div className='absolute left-1 top-1 flex gap-1'>
+                              {idx !== 0 && (
+                                <button
+                                  onClick={() => {
+                                    // move this image to index 0
+                                    const imgs = [...(editCarData.images || [])];
+                                    const [item] = imgs.splice(idx, 1);
+                                    imgs.unshift(item);
+                                    setEditCarData({ ...editCarData, images: imgs });
+                                  }}
+                                  className='bg-green-400 text-black text-xs px-2 py-1 rounded-md'
+                                  title='Set as main'
+                                >
+                                  Main
+                                </button>
+                              )}
+                              <button
+                                onClick={() => {
+                                  const imgs = [...(editCarData.images || [])];
+                                  imgs.splice(idx, 1);
+                                  setEditCarData({ ...editCarData, images: imgs });
+                                }}
+                                className='bg-red-500 text-white text-xs px-2 py-1 rounded-md'
+                                title='Remove image'
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
                       <input
                         type='file'
                         accept='image/*'
+                        multiple
                         onChange={(e) => {
-                          const file = e.target.files[0];
-                          if (file) {
-                            const reader = new FileReader();
-                            reader.onloadend = () => {
-                              setEditCarData({
-                                ...editCarData,
-                                images: [reader.result],
-                              });
-                            };
-                            reader.readAsDataURL(file);
-                          }
+                          const files = Array.from(e.target.files || []);
+                          if (files.length === 0) return;
+                          const readers = files.map(
+                            (file) =>
+                              new Promise((resolve) => {
+                                const reader = new FileReader();
+                                reader.onloadend = () => resolve(reader.result);
+                                reader.readAsDataURL(file);
+                              })
+                          );
+                          Promise.all(readers).then((results) => {
+                            setEditCarData({
+                              ...editCarData,
+                              images: [...(editCarData.images || []), ...results],
+                            });
+                          });
                         }}
                         className='w-full mt-2 text-sm text-gray-400 file:bg-[#2a2a2a] file:border file:border-gray-600 file:rounded-md file:text-white file:px-4 file:py-2 file:cursor-pointer'
                       />
+                      <p className='text-xs text-gray-400 mt-2'>The first image is used as the thumbnail/main image across the site. Use "Main" to set the primary image.</p>
                     </div>
 
                     <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
